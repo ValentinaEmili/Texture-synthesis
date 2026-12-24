@@ -1,57 +1,52 @@
-# Unconditional Texture Synthesis using Generative Models
+# Unconditional Texture Synthesis using Generative Models on a Small Dataset
 
-This project explores unconditional texture synthesis using a two-stage generative pipeline.
+This project studies which parts of a two-stage generative pipeline (VQGAN + Transformer) are really needed to generate textures when the dataset is small.
 
-In the first stage, a discrete latent representation is learned from texture images using vector quantization. Three first-stage architectures are compared: 
+In the first stage, a codebook model turns each 256x256 texture into 16x16 discrete codes. In the second stage, a GPT-like Transformer learns to predict the codes one by one. New textures are sampled code by code and decoded into images.
 
-- **VQ-VAE**
-- **Custom VQGAN**
-- **VQGAN inspired by Taming Transformers**
-
-In the second stage, a GPT-like autoregressive Transformer is trained on the resulting sequences of discrete latent codes. At inference time, the Transformer generates new code sequences starting from a BOS token, which are then decoded into texture images.
-
-The goal of the project is to investigate how different discrete representations affect both latent-space modeling and final texture generation.
+Dataset: [Describable Textures Dataset](https://www.robots.ox.ac.uk/~vgg/data/dtd/), official split 1 (1880 train, 1880 val and 1880 test images, 47 classes).
 
 ## Project structure
 ```text
 Texture-synthesis/
 │
-├── codebook/
-│   ├── VQ_VAE.ipynb
-│   ├── VQGAN.ipynb
-│   ├── VQGAN_TT.ipynb
+├── config.py               settings of all the experiments
+├── dataset.py              DTD dataset and transforms
+├── figures.py              figures of the report
+│
+├── codebook/               first stage
+│   ├── model.py            autoencoder, quantizer and discriminator
+│   ├── training.ipynb
 │   └── training.ipynb
 │
-├── generation/
-│   ├── Transformers.ipynb
+├── generation/             second stage
+│   ├── codes.py            images -> sequences of codes
+│   ├── transformer.py
+│   ├── training.ipynb
 │   └── training.ipynb
 │
-└── samples/
-    ├── vqvae/
-    └── vqgan/
+└── results/                tables and figures
 ```
-## Method
-```text
-Texture image
-     │
-     ▼
- VQ-VAE / VQGAN 
-     │
-     ▼
-Discrete codebook indices
-     │
-     ▼
-Autoregressive Transformer
-     │
-     ▼
-Generated codebook indices
-     │
-     ▼
- VQ-VAE / VQGAN decoder
-     │
-     ▼
-Generated texture
-```
-Dataset: https://www.robots.ox.ac.uk/~vgg/data/dtd/
 
-Generated images: https://drive.google.com/drive/folders/1GxtyJPWyqteYqSWQCpBKHnUdG1ZhdXlr?usp=sharing
+## Experiments
+
+First stage (`codebook`):
+
+| name | description |
+|---|---|
+| `taming_vqgan` | VQGAN of Taming Transformers, with half of the channels |
+| `vqgan` | our VQGAN: normalized codes, restart of the unused codes, warm-up of the discriminator |
+| `vqgan_no_warmup` | `vqgan` without the warm-up |
+| `vqvae` | `vqgan` without the discriminator |
+| `vqvae_l1` | `vqvae` without the perceptual loss |
+| `vqvae_k256`, `vqvae_k512`, `vqvae_k2048` | `vqvae` with a different codebook size (default 1024) |
+| `vqvae_seed1`, `vqgan_seed1` | second seed |
+
+Second stage (`generation`):
+
+| name | codes of | description |
+|---|---|---|
+| `taming_transformer` | `taming_vqgan` | training recipe of Taming Transformers |
+| `taming_transformer_vqvae` | `vqvae` | same recipe, better codebook |
+| `transformer_uncond` | `vqvae` | our recipe, without the class |
+| `transformer` | `vqvae` | our recipe |
