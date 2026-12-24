@@ -39,7 +39,7 @@ First stage (`codebook`):
 | `vqgan_no_warmup` | `vqgan` without the warm-up |
 | `vqvae` | `vqgan` without the discriminator |
 | `vqvae_l1` | `vqvae` without the perceptual loss |
-| `vqvae_k256`, `vqvae_k512`, `vqvae_k2048` | `vqvae` with a different codebook size (default 1024) |
+| `vqvae_256`, `vqvae_512`, `vqvae_2048` | `vqvae` with a different codebook size (default 1024) |
 | `vqvae_seed1`, `vqgan_seed1` | second seed |
 
 Second stage (`generation`):
