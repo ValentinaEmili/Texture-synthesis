@@ -17,13 +17,13 @@ Texture-synthesis/
 ├── codebook/               first stage
 │   ├── model.py            autoencoder, quantizer and discriminator
 │   ├── training.ipynb
-│   └── training.ipynb
+│   └── evaluation.ipynb
 │
 ├── generation/             second stage
 │   ├── codes.py            images -> sequences of codes
 │   ├── transformer.py
 │   ├── training.ipynb
-│   └── training.ipynb
+│   └── evaluation.ipynb
 │
 └── results/                tables and figures
 ```
