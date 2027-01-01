@@ -43,7 +43,7 @@ def get_codes(cfg, data_path, runs, device):
 
     model = load_codebook(name, runs, device)
     img_size, resize = CODEBOOK[name]['img_size'], CODEBOOK[name]['resize']
-    train_dataset = DTD_Dataset(data_path, 'train', get_transform(img_size, resize, train=True))
+    train_dataset = DTD_Dataset(data_path, 'train', get_transform(img_size, resize, train=True, flips=False))
 
     # different random crops of each training image
     crops = []
