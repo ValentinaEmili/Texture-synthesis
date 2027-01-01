@@ -10,9 +10,19 @@ from config import CODEBOOK, TRANSFORMER
 from dataset import DTD_Dataset, get_transform
 from codebook.model import load_codebook
 from generation.codes import get_codes
-from utils import load_json, to_image
+from config import load_json, to_image
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
+
+# order and names of the models in the figures
+TOKENIZER_LABELS = {'taming_vqgan': 'Taming', 'vqgan_no_warmup': 'VQGAN, no warm-up', 'vqgan': 'VQGAN',
+                    'vqvae_l1': 'VQ-VAE (L1)', 'vqvae': 'VQ-VAE'}
+TRANSFORMER_LABELS = {'taming_transformer': 'T-Taming', 'taming_transformer_vqvae': 'T-VQVAE',
+                      'transformer_uncond_vqvae_l1': 'L1', 'transformer_uncond': 'VQ-VAE',
+                      'transformer_uncond_vqgan': 'VQGAN', 'transformer': 'VQ-VAE\n+ class'}
+COLORS = {'taming_vqgan': '#D55E00', 'vqgan_no_warmup': '#999999', 'vqgan': '#0072B2',
+          'vqvae_l1': '#009E73', 'vqvae': '#CC79A7'}
 
 
 def plot_grid(rows, row_names, path, col_names=None):
@@ -50,7 +60,30 @@ def plot_samples(names, test_dataset, runs, path):
     for name in names:
         codes = torch.from_numpy(np.load(f'results/generation/{name}_samples.npy')).long()
         rows.append(load_codebook(TRANSFORMER[name]['codebook'], runs, device).decode(codes[idx].to(device)))
-    plot_grid(rows, names, path, [test_dataset.classes[test_dataset.labels[i]] for i in idx])
+    plot_grid(rows, [TRANSFORMER_LABELS[name] for name in names], path,
+              [test_dataset.classes[test_dataset.labels[i]] for i in idx])
+
+
+def plot_stage1_curves(runs, path):
+    fig, axes = plt.subplots(1, 3, figsize=(6.75, 2.25))
+    for name, label in TOKENIZER_LABELS.items():
+        history = load_json(os.path.join(runs, name, 'history.json'))
+        steps = [h['step'] / 1000 for h in history]
+        style = (0, (3, 1.5)) if name == 'vqvae' else '-'  # dashed: it overlaps vqgan
+        for ax, metric in zip(axes, ('PSNR', 'LPIPS', 'codebook_ppl')):
+            ax.plot(steps, [h[metric] for h in history], label=label, color=COLORS[name], ls=style, lw=1.4)
+    for ax, title in zip(axes, ('PSNR (dB)', 'LPIPS', 'codebook perplexity')):
+        ax.set_title(title, fontsize=9)
+        ax.set_xlabel('step (thousands)', fontsize=8)
+        ax.tick_params(labelsize=7)
+        ax.grid(alpha=0.3)
+        ax.axvline(6.666, color='k', ls='--', lw=0.8)  # the discriminator starts training
+        ax.axvline(8.666, color='k', ls=':', lw=0.8)   # end of the warm-up of vqgan
+    axes[2].set_yscale('log')
+    fig.legend(*axes[0].get_legend_handles_labels(), ncol=5, loc='upper center', frameon=False, fontsize=7.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    fig.savefig(path)
+    plt.close()
 
 
 def plot_nearest(name, data_path, runs, path):
@@ -90,7 +123,8 @@ def plot_code_usage(names, path):
     plt.figure(figsize=(7, 4))
     for name in names:
         counts = np.sort(np.load(f'results/codebook/{name}_code_counts.npy'))[::-1]
-        plt.semilogy(np.arange(1, len(counts) + 1), counts / counts.sum() + 1e-8, label=name)
+        plt.semilogy(np.arange(1, len(counts) + 1), counts / counts.sum() + 1e-8,
+                     label=TOKENIZER_LABELS[name], color=COLORS[name])
     plt.xlabel('codes, from the most to the least used', fontsize=12)
     plt.ylabel('frequency on the test set', fontsize=12)
     plt.legend(fontsize=11)
@@ -126,12 +160,13 @@ if __name__ == '__main__':
     test_dataset = DTD_Dataset(args.data, 'test', get_transform(256, 288))
     models = ['taming_vqgan', 'vqgan', 'vqvae', 'vqvae_l1']
     sizes = ['vqvae_k256', 'vqvae_k512', 'vqvae', 'vqvae_k2048']
-    transformers = list(TRANSFORMER)
+    transformers = list(TRANSFORMER_LABELS)
 
     # codebook
     plot_reconstructions(models, test_dataset, args.runs, f'{args.out}/reconstructions.png')
     plot_history(models, ['LPIPS', 'PSNR', 'codebook_ppl'], args.runs, f'{args.out}/codebook_training.png')
     plot_code_usage(models, f'{args.out}/code_usage.png')
+    plot_stage1_curves(args.runs, f'{args.out}/stage1_curves.pdf')
     plot_reconstructions(sizes, test_dataset, args.runs, f'{args.out}/codebook_size_images.png')
     plot_codebook_size(sizes, f'{args.out}/codebook_size.png')
 

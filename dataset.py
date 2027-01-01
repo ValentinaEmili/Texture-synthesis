@@ -22,10 +22,12 @@ class DTD_Dataset(Dataset):
         return self.transform(img), self.labels[idx]
 
 
-def get_transform(img_size, resize, train=False):
+def get_transform(img_size, resize, train=False, flips=True):
     transformations = [transforms.Resize(resize)]
     if train:
-        transformations += [transforms.RandomCrop(img_size), transforms.RandomHorizontalFlip(), transforms.RandomVerticalFlip()]
+        transformations.append(transforms.RandomCrop(img_size))
+        if flips:
+            transformations += [transforms.RandomHorizontalFlip(), transforms.RandomVerticalFlip()]
     else:
         transformations.append(transforms.CenterCrop(img_size))
     transformations += [transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))]    # [-1, 1]

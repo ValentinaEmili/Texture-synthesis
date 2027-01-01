@@ -22,6 +22,7 @@ CODEBOOK = {
     'taming_vqgan': taming_vqgan,
     'vqgan': vqgan,
     'vqgan_no_warmup': dict(vqgan, disc_warmup=0, max_lambda=1e4),
+    'vqvae': vqvae,
     'vqvae_l1': dict(vqvae, use_lpips=False),
 
     # tests with multiple codebook size
@@ -50,6 +51,10 @@ TRANSFORMER = {
     'taming_transformer': dict(taming_transformer, codebook='taming_vqgan'),
     'taming_transformer_vqvae': dict(taming_transformer, codebook='vqvae'),
     'transformer_uncond': dict(custom_transformer, codebook='vqvae', class_drop=0.0),
+
+    # same transformer on the other codebooks
+    'transformer_uncond_vqgan': dict(custom_transformer, codebook='vqgan', class_drop=0.0),
+    'transformer_uncond_vqvae_l1': dict(custom_transformer, codebook='vqvae_l1', class_drop=0.0),
 
     # ablation test for conditional generation
     'transformer': dict(custom_transformer, codebook='vqvae', conditional=True),

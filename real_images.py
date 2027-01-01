@@ -5,7 +5,7 @@ import argparse
 import shutil
 
 from dataset import DTD_Dataset, get_transform, get_loader
-from utils import save_dataset, compute_fid_kid, save_json
+from config import save_dataset, compute_fid_kid, save_json
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
