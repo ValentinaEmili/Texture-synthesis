@@ -49,4 +49,6 @@ Second stage (`generation`):
 | `taming_transformer` | `taming_vqgan` | training recipe of Taming Transformers |
 | `taming_transformer_vqvae` | `vqvae` | same recipe, better codebook |
 | `transformer_uncond` | `vqvae` | our recipe, without the class |
-| `transformer` | `vqvae` | our recipe |
+| `transformer_uncond_vqgan` | `vqgan` | same as `transformer_uncond`, other codebook |
+| `transformer_uncond_vqvae_l1` | `vqvae_l1` | same as `transformer_uncond`, other codebook |
+| `transformer` | `vqvae` | our recipe, with the class |
